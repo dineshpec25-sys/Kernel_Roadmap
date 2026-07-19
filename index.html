@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roadmap — 6 Month C &amp; Kernel Track</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="bootOverlay">
+  <div id="bootLines" class="boot-lines"></div>
+  <div class="boot-bar-wrap"><div class="boot-bar" id="bootBar"></div></div>
+</div>
+
+<div id="cursorDot"></div>
+<div id="cursorRing"></div>
+
+<div class="scan-bar"></div>
+<div class="scanlines-overlay"></div>
+
+<div class="hud-telemetry">
+  <div class="hud-row"><span class="hud-dot"></span>SYS://roadmap.exe <button id="soundToggle" class="sound-btn" title="Toggle sound">🔇</button></div>
+  <div class="hud-row">UPTIME <span id="hudUptime">00:00:00</span></div>
+  <div class="hud-row">NODES <span id="hudNodes">0/0</span></div>
+  <div class="hud-row">STATUS <span id="hudStatus">NOMINAL</span></div>
+  <div class="hud-log" id="hudLog"></div>
+</div>
+
+<canvas id="netCanvas"></canvas>
+<div class="bg-glow"></div>
+<div class="noise"></div>
+
+<div class="wrap">
+  <header style="position:relative;">
+    <canvas id="heroIco" class="hero-graphic" width="180" height="140"></canvas>
+    <div class="badge">embedded linux track</div>
+    <h1 id="mainTitle">6-Month C &amp; Kernel Roadmap</h1>
+    <div class="sub">Every item has real resources — videos and reference docs. Roadmap, LeetCode stats, and a daily log, all saved locally.</div>
+
+    <div class="hero hud-corners">
+      <div class="ring-box">
+        <svg width="140" height="140" viewBox="0 0 140 140">
+          <g transform="rotate(-90 70 70)">
+            <circle cx="70" cy="70" r="60" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="10"/>
+            <circle id="progRing" cx="70" cy="70" r="60" fill="none" stroke="url(#ringGrad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="377" stroke-dashoffset="377" style="transition:stroke-dashoffset .8s cubic-bezier(.4,0,.2,1);"/>
+          </g>
+          <defs>
+            <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#818cf8"/><stop offset="100%" stop-color="#c084fc"/>
+            </linearGradient>
+          </defs>
+          <text x="70" y="66" text-anchor="middle" fill="#f5f5f6" font-size="24" font-weight="800" font-family="JetBrains Mono, monospace"><tspan id="ringPctVal">0</tspan>%</text>
+          <text x="70" y="86" text-anchor="middle" fill="#8b8b93" font-size="10" font-family="Inter, sans-serif">complete</text>
+        </svg>
+      </div>
+      <div class="hero-stats">
+        <div class="hstat"><div class="num" id="statItems">0/0</div><div class="lbl">Roadmap items done</div></div>
+        <div class="hstat"><div class="num" id="statLc">0</div><div class="lbl">LeetCode solved</div></div>
+        <div class="hstat"><div class="num" id="statLog">0</div><div class="lbl">Daily log entries</div></div>
+      </div>
+    </div>
+  </header>
+
+  <nav>
+    <div class="tab-glider"></div>
+    <button class="tab active" data-tab="roadmap">Roadmap</button>
+    <button class="tab" data-tab="leetcode">LeetCode</button>
+    <button class="tab" data-tab="log">Daily Log</button>
+  </nav>
+
+  <div class="panel active" id="panel-roadmap">
+    <div class="card hud-corners" id="progressChartCard">
+      <div class="card-label">Progress by month</div>
+      <div style="height:180px;"><canvas id="monthProgressChart"></canvas></div>
+    </div>
+    <div id="timelineContainer"></div>
+  </div>
+
+  <div class="panel" id="panel-leetcode">
+    <div class="grid2" id="lcStats"></div>
+    <div class="card hud-corners" id="difficultyChartCard">
+      <div class="card-label">Difficulty breakdown</div>
+      <div style="height:200px; display:flex; align-items:center; justify-content:center;"><canvas id="difficultyChart"></canvas></div>
+    </div>
+    <div class="card hud-corners">
+      <div class="card-label">Log a solve</div>
+      <div class="row">
+        <input class="field" type="text" name="pname" id="lcName" placeholder="Problem name, e.g. 15. 3Sum" onkeydown="if(event.key==='Enter') addLcEntry()">
+        <select class="field" id="lcDiff"><option>Easy</option><option>Medium</option><option>Hard</option></select>
+        <button class="btn" onclick="addLcEntry()">＋ Add</button>
+      </div>
+    </div>
+    <div id="lcEntries"></div>
+  </div>
+
+  <div class="panel" id="panel-log">
+    <div class="card hud-corners">
+      <div class="card-label">New entry</div>
+      <textarea class="field" id="logText" placeholder="What did you work on today?"></textarea>
+      <div style="margin-top:12px;"><button class="btn" onclick="addLogEntry()">＋ Add entry</button></div>
+    </div>
+    <div id="logEntries"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/canvas-confetti/1.9.2/confetti.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.3/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.8.0/vanilla-tilt.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<script src="data.js"></script>
+<script src="three-bg.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
